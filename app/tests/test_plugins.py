@@ -6,6 +6,7 @@ import urllib.request
 
 import sys
 import time
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -16,7 +17,7 @@ from rest_framework import status
 from app.models import Plugin
 from app.models import Project
 from app.models import Task
-from app.plugins import UserDataStore, enable_plugin
+from app.plugins import UserDataStore, enable_plugin, Menu
 from app.plugins import get_plugin_by_name
 from app.plugins import sync_plugin_db, get_plugins_persistent_path
 from app.plugins.data_store import InvalidDataStoreValue
@@ -272,6 +273,51 @@ class TestPlugins(BootTestCase):
         # Re-enable
         res = c.get('/admin/app/plugin/test/enable/', follow=True)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+    def test_plugin_admin_menu(self):
+        admin_item = '<li><a href="/plugins/test/admin_url/"><i class="test-admin-icon"></i> Test Admin</a></li>'
+        plugins_link = '<a href="/admin/app/plugin/"><i class="fa fa-plug fa-fw"></i> Plugins</a>'
+        settings_button = '<a class="button" href="/plugins/test/admin_url/" title="Settings" aria-label="Settings"><i class="fa fa-cog"></i></a>'
+        User.objects.create_user(username='teststaff', password='test1234', is_staff=True)
+        enable_plugin("test")
+        plugin = get_plugin_by_name("test")
+
+        # Superusers find the test plugin's admin page under Administration --> Plugins
+        c = Client()
+        c.login(username='testsuperuser', password='test1234')
+        res = c.get('/dashboard/')
+        self.assertContains(res, admin_item, html=True)
+        self.assertContains(res, '<a href="/admin/app/plugin/"><i class="fa fa-puzzle-piece fa-fw"></i> Manage Plugins</a>', html=True)
+        self.assertNotContains(res, plugins_link, html=True)
+
+        # And from the plugin's row, without changing the other buttons' links
+        res = c.get('/admin/app/plugin/')
+        self.assertContains(res, settings_button, html=True)
+        with patch.object(plugin, 'is_persistent', return_value=False):
+            res = c.get('/admin/app/plugin/')
+        self.assertContains(res, settings_button, html=True)
+        self.assertContains(res, 'href="/admin/app/plugin/test/delete/"')
+
+        # Staff users don't see an admin_only item: Plugins stays a link
+        c.login(username='teststaff', password='test1234')
+        res = c.get('/dashboard/')
+        self.assertNotContains(res, admin_item, html=True)
+        self.assertContains(res, plugins_link, html=True)
+
+        # But they see one that isn't admin_only
+        with patch.object(plugin, 'admin_menu', return_value=Menu("Test Admin", "/plugins/test/admin_url/", "test-admin-icon")):
+            res = c.get('/dashboard/')
+        self.assertContains(res, admin_item, html=True)
+
+        # A disabled plugin has no admin item and no button
+        c.login(username='testsuperuser', password='test1234')
+        c.get('/admin/app/plugin/test/disable/', follow=True)
+        res = c.get('/dashboard/')
+        self.assertNotContains(res, admin_item, html=True)
+        self.assertContains(res, plugins_link, html=True)
+        res = c.get('/admin/app/plugin/')
+        self.assertNotContains(res, settings_button, html=True)
+        c.get('/admin/app/plugin/test/enable/', follow=True)
 
 
     def test_plugin_functions(self):

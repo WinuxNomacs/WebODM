@@ -396,9 +396,14 @@ class PluginAdmin(admin.ModelAdmin):
 
     def plugin_actions(self, obj):
         plugin = get_plugin_by_name(obj.name, only_active=False)
+        admin_menu = plugin.admin_menu() if obj.enabled else None
+        settings_button = format_html(
+            '&nbsp;<a class="button" href="{}" title="{}" aria-label="{}"><i class="fa fa-cog"></i></a>',
+            admin_menu.link, _('Settings'), _('Settings')
+        ) if admin_menu is not None else ''
         return format_html(
             '<a class="button" href="{}" {}>{}</a>&nbsp;'
-            '<a class="button" href="{}" {}>{}</a>'
+            '<a class="button" href="{}" {}>{}</a>{}'
             + (
                 '&nbsp;<a class="button" href="{}" onclick="return confirm({})"><i class="fa fa-trash"></i></a>' if not plugin.is_persistent() else '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;')
             ,
@@ -408,6 +413,7 @@ class PluginAdmin(admin.ModelAdmin):
             reverse('admin:plugin-enable', args=[obj.pk]) if not obj.enabled else '#',
             'disabled' if obj.enabled else '',
             _('Enable'),
+            settings_button,
             reverse('admin:plugin-delete', args=[obj.pk]),
             json.dumps(_("Are you sure you want to delete %(plugin)s?") % {'plugin': obj.name})
         )

@@ -227,6 +227,17 @@ class PluginBase(ABC):
         """
         return []
 
+    def admin_menu(self):
+        """
+        Should be overriden by plugins that have an administration page
+        (for example their settings). It is listed under Administration --> Plugins
+        in the side menu, and linked from the plugin's row in the plugins page.
+        Administration is shown to staff users; set admin_only on the Menu
+        to show it to superusers only. The page must still check permissions.
+        :return: Menu object or None
+        """
+        return None
+
     def root_mount_points(self):
         """
         Should be overriden by plugins that want to 

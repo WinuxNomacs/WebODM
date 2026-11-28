@@ -21,6 +21,9 @@ class Plugin(PluginBase):
     def main_menu(self):
         return [Menu("Test", self.public_url("menu_url/"), "test-icon")]
 
+    def admin_menu(self):
+        return Menu("Test Admin", self.public_url("admin_url/"), "test-admin-icon", admin_only=True)
+
     def include_js_files(self):
         return ['test.js']
 

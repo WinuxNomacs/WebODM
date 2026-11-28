@@ -23,3 +23,10 @@ def get_plugins_css_includes():
 def get_plugins_main_menus():
     # Flatten list of menus
     return list(itertools.chain(*[plugin.main_menu() for plugin in get_active_plugins()]))
+
+@register.simple_tag(takes_context=True)
+def get_plugins_admin_menus(context):
+    # Administration pages of active plugins that the current user can see
+    user = context['request'].user
+    menus = [plugin.admin_menu() for plugin in get_active_plugins()]
+    return [m for m in menus if m is not None and (not m.admin_only or user.is_superuser)]

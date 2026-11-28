@@ -132,8 +132,23 @@
                         <li>
                             <a href="{% url 'admin:app_theme_change' SETTINGS.theme.id %}"><i class="fa fa-paint-brush fa-fw"></i> {% trans 'Theme' %}</a>
                         </li>
+                        {% get_plugins_admin_menus as plugin_admin_menus %}
                         <li>
+                            {% if plugin_admin_menus %}
+                            <a href="#"><i class="fa fa-plug fa-fw"></i> {% trans 'Plugins' %}<span class="fa arrow"></span></a>
+                            <ul class="nav nav-third-level">
+                                <li>
+                                    <a href="/admin/app/plugin/"><i class="fa fa-puzzle-piece fa-fw"></i> {% trans 'Manage Plugins' %}</a>
+                                </li>
+                                {% for menu in plugin_admin_menus %}
+                                <li>
+                                    <a href="{{menu.link}}"><i class="{{menu.css_icon}}"></i> {{menu.label}}</a>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            {% else %}
                             <a href="/admin/app/plugin/"><i class="fa fa-plug fa-fw"></i> {% trans 'Plugins' %}</a>
+                            {% endif %}
                         </li>
                         <li>
                             <a href="/admin/app/basemap/"><i class="fa fa-map fa-fw"></i> {% trans 'Basemaps' %}</a>
